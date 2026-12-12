@@ -94,3 +94,30 @@ main>:nth-child(n+5){animation-delay:.2s}
  .search-dialog::backdrop,.lightbox::backdrop{animation:none!important;transition:none!important}
  .like-burst{display:none}
 }
+
+/* Keep the search field anchored as the result count changes. */
+.search-dialog{margin:clamp(12px,12dvh,120px) auto auto;max-height:80dvh}
+.search-results{max-height:clamp(80px,calc(80dvh - 150px),50dvh);overscroll-behavior:contain}
+.mobile-drawer{max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain}
+.menu-lines{display:grid;width:19px;gap:4px}
+.menu-lines i{height:2px;border-radius:2px;background:currentColor;transition:transform .2s ease,opacity .15s ease}
+[aria-expanded=true] .menu-lines i:first-child{transform:translateY(6px) rotate(45deg)}
+[aria-expanded=true] .menu-lines i:nth-child(2){opacity:0}
+[aria-expanded=true] .menu-lines i:last-child{transform:translateY(-6px) rotate(-45deg)}
+@keyframes panel-out{to{opacity:0;transform:translateY(-6px) scale(.99)}}
+@keyframes veil-out{to{opacity:0;backdrop-filter:blur(0)}}
+@media(prefers-reduced-motion:no-preference){
+ :root .search-dialog[open].closing,:root .mobile-drawer.closing{animation:panel-out .16s ease-in both;pointer-events:none}
+ :root .search-dialog[open].closing::backdrop{animation:veil-out .16s ease-in both}
+ :root[data-skin] main .post-card:has(a:active){transform:translateY(0) scale(.992);transition-duration:90ms}
+ .header-inner,.left-column .profile-stage,.right-column .notice-content{transition:opacity .28s ease}
+ .reading-quiet .site-header:not(:hover,:focus-within) .header-inner{opacity:.78}
+ .reading-quiet .left-column:not(:hover,:focus-within) .profile-stage,
+ .reading-quiet .right-column:not(:hover,:focus-within) .notice-content{opacity:.78}
+ :root[data-return-list]::view-transition-group(post-title),
+ :root[data-return-list]::view-transition-group(post-cover){animation-duration:.36s;animation-timing-function:cubic-bezier(.3,0,.2,1)}
+ :root[data-return-list] main>.post-card:not(.revealed){animation:none}
+}
+.mobile-toc a.current{color:var(--accent)}
+.search-result p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.search-result strong{overflow-wrap:anywhere}

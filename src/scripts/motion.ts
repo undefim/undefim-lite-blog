@@ -19,7 +19,7 @@ function morph(){
    if(pathOf(link.href)!==path)continue;
    link.closest('h2')?.setAttribute('data-morph','title');
    link.closest('.post-card')?.querySelector('.post-cover img')?.setAttribute('data-morph','cover');
-   return;
+   return true;
   }
  };
  const tagArticle=(doc:Document)=>{
@@ -33,7 +33,7 @@ function morph(){
  // The incoming article only takes part when the page being left has a partner for it.
  document.addEventListener('astro:before-swap',(e:any)=>{if(document.querySelector('[data-morph=title]'))tagArticle(e.newDocument)});
  // Returning to a list: the card that leads back to the page just left receives its title.
- document.addEventListener('astro:after-swap',()=>tagCard(from));
+ document.addEventListener('astro:after-swap',()=>{if(tagCard(from))root.dataset.returnList=''});
 }
 
 // Light/dark switch: the new theme grows as a circle from the toggle. Falls back to an instant switch.
@@ -85,7 +85,7 @@ export function zoomImage(img:HTMLImageElement){
 }
 
 // One bar slides to the current entry of the table of contents and keeps it in view inside its scroller.
-export function markToc(){
+function markToc(){
  const nav=document.querySelector<HTMLElement>('.toc nav'),current=nav?.querySelector<HTMLElement>('a.current');
  if(!nav||!current||!current.offsetParent)return;
  let marker=nav.querySelector<HTMLElement>('.toc-marker');
@@ -146,4 +146,45 @@ function flashTargets(){
 // Once per full load.
 export function startMotion(){morph();scrollRing();flashTargets();countUp()}
 // For every page, including the first.
-export function motionPage(){updateRing()}
+export function motionPage(){updateRing();trackReading()}
+
+// Use the last heading above the reading line, even when a jump skips entire sections.
+function trackReading(){
+ const prose=document.querySelector<HTMLElement>('.prose');if(!prose)return;
+ const headings=[...prose.querySelectorAll('h1,h2,h3,h4,h5,h6')];
+ const links=[...document.querySelectorAll<HTMLAnchorElement>('.toc a,.mobile-toc a')];
+ const lifetime=new AbortController(),options={passive:true,signal:lifetime.signal};
+ let active='',frame=0,lastY=scrollY,quiet=false;
+ const update=(resize=false)=>{
+  frame=0;
+  const y=scrollY,delta=y-lastY;
+  if(delta<0||y<120||prose.getBoundingClientRect().bottom<innerHeight*.5){
+   quiet=false;lastY=y;
+  }else if(delta>70){quiet=true;lastY=y}
+  root.classList.toggle('reading-quiet',quiet);
+  if(!headings.length)return;
+  const line=Math.max(84,innerHeight*.22);
+  let lo=0,hi=headings.length;
+  while(lo<hi){
+   const mid=(lo+hi)>>1;
+   if(headings[mid].getBoundingClientRect().top<=line)lo=mid+1;else hi=mid;
+  }
+  const index=y+innerHeight>=root.scrollHeight-2?headings.length-1:Math.max(0,lo-1);
+  const id=headings[index].id;
+  if(active===id&&!resize)return;
+  active=id;
+  for(const a of links){
+   const current=a.getAttribute('href')==='#'+id;
+   a.classList.toggle('current',current);
+   if(current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+  }
+  markToc();
+ };
+ window.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>update())},options);
+ window.addEventListener('resize',()=>update(true),options);
+ const observer=new ResizeObserver(()=>update(true));observer.observe(prose);
+ document.addEventListener('astro:before-swap',()=>{
+  lifetime.abort();observer.disconnect();cancelAnimationFrame(frame);root.classList.remove('reading-quiet');
+ },{once:true});
+ update();
+}

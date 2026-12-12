@@ -93,7 +93,7 @@ function fidget(m:Mascot,interrupts:Map<Mascot,()=>void>){
 // imagine an idea, doze off or watch the sky. It always faces the reader; eyes show where it is heading.
 function direct(m:Mascot,stage:HTMLElement,interrupts:Map<Mascot,()=>void>){
  const walker=m.walker,hillEl=stage.querySelector<SVGSVGElement>('.kiln-hill'),fireEl=stage.querySelector<HTMLElement>('.kiln-campfire');
- let x=0,y=0,previous:Action|undefined;
+ let x=0,y=0,previous:Action|undefined,lastBook=-Infinity,lastNap=-Infinity;
  const width=()=>walker.offsetWidth;
  // Layout positions ignore the slide-in transforms, so geometry is right even while the scenery moves.
  const hill=():Hill|null=>hillEl?{left:parseFloat(getComputedStyle(hillEl).left)||0,width:hillEl.width.baseVal.value,height:hillEl.height.baseVal.value,profile:(hillEl.dataset.profile||'').split(',').map(Number)}:null;
@@ -176,7 +176,15 @@ function direct(m:Mascot,stage:HTMLElement,interrupts:Map<Mascot,()=>void>){
    if(document.hidden||motion.matches||stage.clientWidth<150){await sleep(2500);continue}
    const s=scene();interrupts.set(m,()=>cancel(s));
    const action=pickAction(Math.random(),previous);previous=action;
-   try{await actions[action](s)}catch{}
+   const now=performance.now(),article=document.querySelector('.prose');
+   try{
+    if(stage.closest('.left-column')&&now-lastActivity>45000&&now-lastNap>60000){
+     lastNap=now;await walkTo(bounds().fire,s);m.release();await doze(s,7000,10000);
+    }else if(stage.closest('.left-column')&&article&&article.clientHeight>innerHeight*2&&
+       article.getBoundingClientRect().bottom>innerHeight&&scrollY>120&&now-lastBook>40000){
+     lastBook=now;m.pose='book';m.look(0,1);await sleep(5100,s);
+    }else await actions[action](s);
+   }catch{}
    settle();interrupts.delete(m);
    await sleep(random(1600,3600));
   }
@@ -202,7 +210,8 @@ function reveal(){
  // Only cards that start below the fold wait for the viewport; the first screen animates in immediately.
  if(motion.matches||!('IntersectionObserver' in window))return;
  const cards=[...document.querySelectorAll<HTMLElement>('main > .card, main > .pagination')].filter(c=>c.getBoundingClientRect().top>window.innerHeight);
- const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.replace('reveal-pending','revealed');observer.unobserve(entry.target)}},{rootMargin:'0px 0px -8% 0px'});
+ const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.replace('reveal-pending','revealed');observer.unobserve(entry.target)}},{rootMargin:'0px 0px 160px 0px'});
+ document.addEventListener('astro:before-swap',()=>observer.disconnect(),{once:true});
  for(const card of cards){card.classList.add('reveal-pending');observer.observe(card)}
 }
 
@@ -225,17 +234,40 @@ function shortcuts(){
  });
  const input=document.querySelector<HTMLInputElement>('#site-search'),helper=document.querySelector<HTMLElement>('.search-heading .mascot-walker');let idle=0;
  input?.addEventListener('input',()=>{helper?.classList.add('is-reading');clearTimeout(idle);idle=window.setTimeout(()=>helper?.classList.remove('is-reading'),700)});
- const drawer=document.querySelector<HTMLElement>('.mobile-drawer');
- const closeDrawer=()=>{if(drawer&&!drawer.hidden)document.querySelector<HTMLButtonElement>('.mobile-menu')?.click()};
- document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
- // Tapping outside the open drawer closes it, matching common mobile menus.
- document.addEventListener('click',e=>{const t=e.target as Element;if(drawer&&!drawer.hidden&&!drawer.contains(t)&&!t.closest('.mobile-menu'))closeDrawer()});
+
 }
 
 // Once per full load: global listeners and the mascots in persisted regions.
-export function startKiln(){mascots();scrollEffects();spotlight();shortcuts()}
+let lastActivity=performance.now();
+export function startKiln(){
+ mascots();scrollEffects();spotlight();shortcuts();
+ for(const event of ['pointerdown','pointermove','keydown','scroll','visibilitychange']){
+  document.addEventListener(event,()=>{lastActivity=performance.now()},{passive:true});
+ }
+}
+function visibleMascot(){
+ return all.find(m=>{
+  if(!m.walker.closest('.left-column,.footer-mascot'))return false;
+  const box=m.walker.getBoundingClientRect();
+  return box.width&&box.bottom>0&&box.top<innerHeight;
+ });
+}
+export function celebrateLike(){if(!motion.matches&&!document.hidden)visibleMascot()?.hop()}
+function farewell(){
+ const prose=document.querySelector('.prose');
+ if(!prose||!('IntersectionObserver' in window))return;
+ const end=document.querySelector('.article-interactions');if(!end)return;
+ const observer=new IntersectionObserver(entries=>{
+  if(!entries.some(entry=>entry.isIntersecting)||motion.matches||document.hidden||prose.clientHeight<innerHeight)return;
+  const m=visibleMascot();if(!m)return;
+  observer.disconnect();m.walker.classList.add('waving');
+  window.setTimeout(()=>m.walker.classList.remove('waving'),1350);
+ });
+ observer.observe(end);
+ document.addEventListener('astro:before-swap',()=>observer.disconnect(),{once:true});
+}
 // For every page (including the first): content-level effects inside the swapped page.
 export function kilnPage(){
- mascots();reveal();updateScroll();
+ mascots();reveal();updateScroll();farewell();
  document.querySelector('.like-button')?.addEventListener('click',e=>{const b=e.currentTarget as HTMLElement;b.classList.remove('is-popped');void b.offsetWidth;b.classList.add('is-popped')});
 }

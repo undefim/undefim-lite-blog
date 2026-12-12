@@ -49,7 +49,7 @@
 :root[data-skin=kiln] .right-column .card{animation-delay:.14s}
 :root[data-skin=kiln] .right-column .toc{animation-delay:.2s}
 :root[data-skin=kiln] .reveal-pending{animation:none;opacity:0;transform:translateY(22px)}
-:root[data-skin=kiln] .revealed{animation:kiln-rise .6s var(--ease) backwards}
+:root[data-skin=kiln] main>.revealed{animation:kiln-rise .4s var(--ease) backwards}
 @media(hover:hover) and (pointer:fine){
  :root[data-skin=kiln] .post-card:hover{transform:translateY(-3px);background:var(--card-hover);box-shadow:inset 0 1px 0 rgba(255,240,225,.05),0 22px 40px -22px rgba(0,0,0,.85)}
 }
@@ -270,3 +270,21 @@
 :root[data-skin=kiln] .uptime-pill[data-status=up]{--dot:#8fbf8a}
 :root[data-skin=kiln] .uptime-pill[data-status=degraded]{--dot:#e8a07f}
 :root[data-skin=kiln] .uptime-pill[data-status=down]{--dot:#e0645a}
+
+/* Reading and end-of-article gestures stay inside the existing stage. */
+:root[data-skin=kiln] .mascot-walker[data-pose=book] .mascot-body{transform:translateY(1px)}
+:root[data-skin=kiln] [data-pose=book] .mascot:after{
+ content:"";position:absolute;left:24%;bottom:7%;width:52%;height:32%;pointer-events:none;
+ background:linear-gradient(90deg,#f4d6a4 46%,#986749 46% 54%,#ffe6bf 54%);
+ border-bottom:3px solid #ba6647;clip-path:polygon(0 0,50% 14%,100% 0,100% 86%,50% 100%,0 86%)
+}
+:root[data-skin=kiln] [data-pose=book] .mascot:before{
+ content:"";position:absolute;z-index:1;bottom:12%;left:50%;width:23%;height:28%;
+ background:#fff0ce;transform-origin:left;animation:kiln-page-turn 2.4s steps(5) infinite;pointer-events:none
+}
+@keyframes kiln-page-turn{0%,65%{transform:scaleX(0)}70%{transform:scaleX(1)}95%,100%{transform:scaleX(-1)}}
+:root[data-skin=kiln] .mascot-walker.waving .mascot-arm-r{animation:kiln-wave .44s steps(3) 3;transform-origin:19px 6px}
+@keyframes kiln-wave{0%,100%{transform:translateY(-2px) rotate(-24deg)}50%{transform:translateY(-3px) rotate(34deg)}}
+@media(prefers-reduced-motion:reduce){
+ :root[data-skin=kiln] [data-pose=book] .mascot:before{animation:none}
+}
