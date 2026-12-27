@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {mascotMarkup,campfireMarkup} from '../../src/lib/kiln-art.mjs';
+import {loginMascotMarkup} from './login-mascot';import './login-mascot.css';
 import {createSkinController,SKIN_KEY} from './skin';import {defaultSiteTheme} from '../../server/themes.mjs';
 
 // Saved site theme is authoritative after login; the inline script restores the last choice for the first paint.
@@ -32,13 +33,13 @@ const random=(min:number,max:number)=>min+Math.random()*(max-min);
 //  building  -> the fire burns brighter and the mascot walks over to warm its hands (a publish is "firing the kiln")
 //  busy      -> a save or request is in flight: the mascot nods
 //  notice    -> a toast appeared: cheer on success, startle on error
-//  shy       -> a password field has focus: it covers its eyes, peeks now and then and bobs with each keystroke
+//  shy       -> a password field has focus: it covers its eyes, peeks while the keyboard rests and never while typing (login page only)
 // Idle behaviour (blinking, looking around, nodding off after a while) pauses with the tab and reduced motion.
 export function KilnCompanion({variant='sidebar',building=false,busy=false,shy=false,notice=null}:Props){
  const stage=useRef<HTMLDivElement>(null),walker=useRef<HTMLSpanElement>(null);
  const live=useRef({building,busy,shy});live.current={building,busy,shy};
  const control=useRef<{refresh:()=>void;react:(n:{id:number;error:boolean})=>void}|null>(null);
- const art=useMemo(()=>({mascot:mascotMarkup({size:3,label:'像素吉祥物，点击查看小提示',hands:true}),fire:campfireMarkup()}),[]);
+ const art=useMemo(()=>({mascot:variant==='login'?loginMascotMarkup():mascotMarkup({size:3,label:'像素吉祥物，点击查看小提示'}),fire:campfireMarkup()}),[variant]);
 
  useEffect(()=>{
   const root=stage.current,w=walker.current;if(!root||!w)return;
@@ -50,7 +51,9 @@ export function KilnCompanion({variant='sidebar',building=false,busy=false,shy=f
   const later=(fn:()=>void,min:number,max:number)=>after(()=>{if(dead)return;if(document.hidden||!root.getClientRects().length){later(fn,min,max);return}fn()},random(min,max));
   let transient:string|null=null,asleep=false,gaze=false,moving=false,atFire=false,x=0,lastActivity=Date.now(),held:[number,number]|null=null,pointer:[number,number]=[0,0],tip=Math.floor(Math.random()*tips.length),bubbleTimer=0,arrival=0,turnBack=0,dead=false;
 
-  const eyesAt=()=>{const [dx,dy]=held||pointer;eyes.style.transform=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px)`};
+  // The login sprite has twice the grid, so its eyes travel two pixels; its cheeks and mouth follow through --look-x/y.
+  const reach=variant==='login'?2:1;
+  const eyesAt=()=>{const [dx,dy]=(held||pointer).map(v=>(v*reach).toFixed(2));eyes.style.transform=`translate(${dx}px,${dy}px)`;w.style.setProperty('--look-x',dx);w.style.setProperty('--look-y',dy)};
   const say=(text:string)=>{bubble.textContent=text;bubble.classList.add('is-visible');clearTimeout(bubbleTimer);bubbleTimer=window.setTimeout(()=>bubble.classList.remove('is-visible'),2600)};
   const hop=()=>{if(motion())return;button.classList.remove('is-hopping');void button.offsetWidth;button.classList.add('is-hopping')};
   const warmSpot=()=>{const fire=root.querySelector<HTMLElement>('.kiln-campfire')!;return Math.max(0,fire.offsetLeft-w.offsetLeft-w.offsetWidth+2)};
@@ -95,6 +98,7 @@ export function KilnCompanion({variant='sidebar',building=false,busy=false,shy=f
   button.addEventListener('animationend',e=>{if(e.animationName==='kiln-hop')button.classList.remove('is-hopping')});
   button.addEventListener('click',()=>{
    if(asleep){asleep=false;transient='startled';refresh();hop();say('我没睡着');after(()=>{transient=null;refresh()},1100);return}
+   if(live.current.shy){hop();say('我没偷看');return}
    hop();say(tips[tip++%tips.length]);
   });
   const wake=()=>{
@@ -111,11 +115,14 @@ export function KilnCompanion({variant='sidebar',building=false,busy=false,shy=f
   window.addEventListener('pointermove',onMove,{passive:true});
   const onDown=(e:PointerEvent)=>{if(!button.contains(e.target as Node))wake()};
   window.addEventListener('keydown',wake);window.addEventListener('pointerdown',onDown);
-  // Each character typed into the password field makes the covered mascot bob.
-  let typing=0;
+  // Poking the covered mascot must not take focus away from the password field.
+  button.addEventListener('mousedown',e=>{if(live.current.shy)e.preventDefault()});
+  // Each character typed squeezes the covered mascot a little, and it does not peek until the keyboard has rested.
+  const figure=w.querySelector<SVGGElement>('.lm-figure');let typing=0,side=1;
   const onType=(e:Event)=>{
-   if(!live.current.shy||motion()||(e.target as HTMLInputElement)?.type!=='password')return;
-   w.classList.remove('is-typing');void w.offsetWidth;w.classList.add('is-typing');clearTimeout(typing);typing=window.setTimeout(()=>w.classList.remove('is-typing'),220);
+   if(!figure||!live.current.shy||motion()||(e.target as HTMLInputElement)?.type!=='password')return;
+   w.classList.add('is-typing');clearTimeout(typing);typing=window.setTimeout(()=>w.classList.remove('is-typing'),900);
+   side=-side;figure.animate([{transform:`translateX(${side*.6}px) scale(1.04,.93)`},{transform:'none'}],{duration:180,easing:'ease-out'});
   };
   document.addEventListener('input',onType);
 

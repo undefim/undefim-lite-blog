@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {generate,warmColour,sourcePath,outputPath} from '../scripts/generate-admin-kiln.mjs';
 import {mascotMarkup,campfireMarkup} from '../src/lib/kiln-art.mjs';
+import {loginMascotMarkup} from '../admin/src/login-mascot.ts';
 import {createSkinController} from '../admin/src/skin.ts';
 
 test('主题预览不保存，离开还原；相同设置再次保存后仍固定正确主题',()=>{
@@ -41,13 +42,29 @@ test('颜色转换保留状态语义和透明度，规则逐个限定在窑火�
  assert.ok(!out.includes('padding:'));assert.ok(!out.includes('display:'));
 });
 
-test('共享像素标记固定输出，不插入未转义的名称，后台手部是可选项',()=>{
- assert.ok(!mascotMarkup().includes('mascot-hands'));
- assert.ok(mascotMarkup({hands:true}).includes('mascot-hands'));
+test('共享像素标记固定输出，不插入未转义的名称',()=>{
  const art=mascotMarkup({label:'"><script>bad</script>'});
  assert.ok(!art.includes('<script>'));
  assert.ok(art.includes('aria-label="&quot;>&lt;script>bad&lt;/script>"'));
  const fire=campfireMarkup();
  assert.equal((fire.match(/class="flame-frame /g)||[]).length,3);
  assert.equal((fire.match(/class="spark /g)||[]).length,6);
+});
+
+test('登录页吉祥物：标记闭合，捂眼时双手完全盖住眼睛且左右对称',()=>{
+ const art=loginMascotMarkup();
+ assert.equal((art.match(/<g[ >]/g)||[]).length,(art.match(/<\/g>/g)||[]).length);
+ const pixels=cls=>{
+  const start=art.indexOf(`<g class="${cls}">`);assert.ok(start>=0,cls);
+  const cells=new Set();
+  for(const [,x,y,w,h] of art.slice(start,art.indexOf('</g>',start)).matchAll(/x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g))
+   for(let i=0;i<+w;i++)for(let j=0;j<+h;j++)cells.add(`${+x+i},${+y+j}`);
+  return cells;
+ };
+ for(const side of ['l','r']){
+  const paw=pixels(`lm-paw-${side}`),eye=pixels(`lm-eye-${side}`);assert.ok(eye.size>0);
+  for(const cell of eye)assert.ok(paw.has(cell),`${side} 眼睛像素 ${cell} 露出`);
+ }
+ const mirrored=new Set([...pixels('lm-paw-l')].map(c=>{const [x,y]=c.split(',').map(Number);return `${43-x},${y}`}));
+ assert.deepEqual(mirrored,pixels('lm-paw-r'));
 });
