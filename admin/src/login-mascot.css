@@ -1,0 +1,68 @@
+/* Login page mascot (login-mascot.ts). Shared poses come from src/styles/kiln-creatures.css; lengths inside the SVG are
+   grid pixels. Loaded after kiln.css, whose stage height is raised here for the larger sprite. */
+:root[data-skin=kiln] .camp-login{height:106px;gap:26px}
+:root[data-skin=kiln] .lm-skin{fill:#d97757;transition:fill .2s ease}
+:root[data-skin=kiln] .mascot:hover .lm-skin{fill:#de7f60}
+:root[data-skin=kiln] .lm-light{fill:#e8957a}
+:root[data-skin=kiln] .lm-shine{fill:#f5bda4}
+:root[data-skin=kiln] .lm-shade{fill:#b95c40}
+:root[data-skin=kiln] .lm-line{fill:#7c3524}
+:root[data-skin=kiln] .lm-eye{fill:#231612}
+:root[data-skin=kiln] .lm-glint{fill:#fff8f0}
+:root[data-skin=kiln] .lm-glint-soft{fill:#8a6455}
+:root[data-skin=kiln] .lm-cheek{fill:#f59a86}
+:root[data-skin=kiln] .lm-mouth{fill:#6d2b1d}
+:root[data-skin=kiln] .lm-figure{transform-origin:22px 31px}
+/* The whole face drifts after the eyes, so looking around reads as turning the head. */
+:root[data-skin=kiln] .lm-cheeks,:root[data-skin=kiln] .lm-mouth-smile{transform:translate(calc(var(--look-x,0)*.5px),calc(var(--look-y,0)*.5px));transition:transform .22s ease-out}
+
+/* shy: a password field has focus. It starts, ducks, claps both hands over its eyes one just after the other and
+   settles into a crouch, blushing. Left alone it peeks over one hand, then the other, notices it has been seen and
+   covers up again. Typing (.is-typing) stops the peeking: it never looks while a password is being entered.
+   Leaving the field (.is-uncovering) drops the hands with a relieved smile. The resting styles below are the finished
+   pose, so it is also right when animations are disabled. */
+:root[data-skin=kiln] .lm-cover,:root[data-skin=kiln] .lm-mouth-shy,:root[data-skin=kiln] .lm-cheeks-shy{display:none}
+:root[data-skin=kiln] [data-pose=shy] .lm-cover,:root[data-skin=kiln] [data-pose=shy] .lm-mouth-shy,:root[data-skin=kiln] [data-pose=shy] .lm-cheeks-shy,:root[data-skin=kiln] .is-uncovering .lm-cover{display:inline}
+:root[data-skin=kiln] [data-pose=shy] .lm-mouth-smile,:root[data-skin=kiln] [data-pose=shy] .lm-cheeks{display:none}
+:root[data-skin=kiln] [data-pose=shy] .mascot-look{transform:none!important}
+/* The side arms fling up for a moment, then hand over to the covering ones. */
+:root[data-skin=kiln] [data-pose=shy] .mascot-arm{opacity:0}
+:root[data-skin=kiln] [data-pose=shy] .mascot-arm-l{animation:lm-arm-away .12s step-end}
+:root[data-skin=kiln] [data-pose=shy] .mascot-arm-r{animation:lm-arm-away .19s step-end}
+:root[data-skin=kiln] [data-pose=shy] .eyes-open{animation:lm-widen .3s ease-out}
+:root[data-skin=kiln] [data-pose=shy] .mascot-body{transform:translateY(2px);transition:none;animation:lm-crouch .56s ease-out}
+:root[data-skin=kiln] [data-pose=shy] .mascot svg{animation:lm-squash .56s ease-out,lm-breathe 2.4s ease-in-out .56s infinite}
+:root[data-skin=kiln] [data-pose=shy] .lm-arm-l{animation:lm-arm-l-up .3s cubic-bezier(.3,.7,.4,1) .1s backwards}
+:root[data-skin=kiln] [data-pose=shy] .lm-arm-r{animation:lm-arm-r-up .3s cubic-bezier(.3,.7,.4,1) .17s backwards}
+:root[data-skin=kiln] [data-pose=shy] .lm-cheeks-shy{animation:lm-fade .4s ease-out .4s backwards}
+:root[data-skin=kiln] [data-pose=shy]:not(.is-typing) .lm-paw-l{animation:lm-peek-l 10s ease-in-out 1.6s infinite}
+:root[data-skin=kiln] [data-pose=shy]:not(.is-typing) .lm-paw-r{animation:lm-peek-r 10s ease-in-out 1.6s infinite}
+:root[data-skin=kiln] [data-pose=shy]:not(.is-typing) .lm-eye-l{animation:lm-glance-l 10s steps(1) 1.6s infinite}
+:root[data-skin=kiln] [data-pose=shy]:not(.is-typing) .lm-eye-r{animation:lm-glance-r 10s steps(1) 1.6s infinite}
+:root[data-skin=kiln] [data-pose=shy]:not(.is-typing) .lm-sway{animation:lm-caught 10s ease-in-out 1.6s infinite}
+
+:root[data-skin=kiln] .is-uncovering .eyes-open{display:none}
+:root[data-skin=kiln] .is-uncovering .eyes-happy{display:inline}
+:root[data-skin=kiln] .is-uncovering .lm-arm-l{animation:lm-arm-l-down .24s cubic-bezier(.5,0,.9,.6) both}
+:root[data-skin=kiln] .is-uncovering .lm-arm-r{animation:lm-arm-r-down .24s cubic-bezier(.5,0,.9,.6) .04s both}
+:root[data-skin=kiln] .is-uncovering .mascot-arm{animation:lm-fade .26s step-end both}
+:root[data-skin=kiln] .is-uncovering .mascot svg{animation:lm-relief .6s ease-out}
+
+@keyframes lm-arm-away{from{opacity:1;transform:translateY(-3px)}to{opacity:0}}
+@keyframes lm-widen{0%{transform:none}30%,45%{transform:scale(1.1,1.3)}100%{transform:none}}
+@keyframes lm-fade{from{opacity:0}to{opacity:1}}
+@keyframes lm-squash{0%{transform:none}16%{transform:scale(1.07,.9)}46%{transform:scale(.96,1.06)}70%{transform:scale(1.05,.94)}100%{transform:none}}
+@keyframes lm-crouch{0%{transform:none}16%{transform:translateY(1px)}46%{transform:translateY(-2px)}70%{transform:translateY(3px)}100%{transform:translateY(2px)}}
+@keyframes lm-breathe{0%,100%{transform:none}50%{transform:scale(1.012,.975)}}
+@keyframes lm-arm-l-up{0%{transform:translate(-3px,7px);opacity:0}5%{opacity:1}70%{transform:translate(1px,-2px)}100%{transform:none}}
+@keyframes lm-arm-r-up{0%{transform:translate(3px,7px);opacity:0}5%{opacity:1}70%{transform:translate(-1px,-2px)}100%{transform:none}}
+@keyframes lm-arm-l-down{0%{transform:none}95%{opacity:1}100%{transform:translate(-3px,7px);opacity:0}}
+@keyframes lm-arm-r-down{0%{transform:none}95%{opacity:1}100%{transform:translate(3px,7px);opacity:0}}
+@keyframes lm-relief{0%{transform:scale(1.05,.93)}35%{transform:translateY(-9%) scale(.97,1.05)}68%{transform:scale(1.05,.94)}100%{transform:none}}
+/* One 10s round, shared by every track: left hand peeks 6-28%, right hand 52-70%; both snap back within 2%. */
+@keyframes lm-peek-l{0%,5%,30%,100%{transform:none}9%,26%{transform:translate(-1px,6px)}28%{transform:translate(0,-1px)}}
+@keyframes lm-peek-r{0%,51%,72%,100%{transform:none}55%,68%{transform:translate(1px,6px)}70%{transform:translate(0,-1px)}}
+@keyframes lm-glance-l{0%,30%,100%{transform:none}13%{transform:translateX(-1px)}19%{transform:translateX(1px)}24%{transform:translateY(-1px)}}
+@keyframes lm-glance-r{0%,72%,100%{transform:none}58%{transform:translateX(1px)}63%{transform:translateX(-1px)}66.5%{transform:translateY(-1px)}}
+@keyframes lm-caught{0%,5%,32%,51%,74%,100%{transform:none}9%,24%{transform:translate(-1px,0)}28%{transform:translate(0,-2px)}30%{transform:translate(0,1px)}55%,66%{transform:translate(1px,0)}70%{transform:translate(0,-2px)}72%{transform:translate(0,1px)}}
+@media(max-width:767px){:root[data-skin=kiln] .camp-login{height:106px;gap:18px}}

@@ -145,7 +145,7 @@ flowchart LR
 
 - `admin/src/Kiln.tsx` 管理 `<html data-skin>` 与吉祥物组件；登录后从已有鉴权接口 `/api/settings` 同步最新主题。保存的外观记在 localStorage 的 `admin-skin`，`admin/index.html` 在模块脚本之前恢复它，避免当前浏览器刷新时闪回默认主题。新浏览器/清除本地存储后，未登录时默认窑火（`admin/index.html` 先写入 kiln），登录后才同步站点主题；不会为登录页公开站点设置。
 - `admin/src/style.css` 保留 Dream 后台；`scripts/generate-admin-kiln.mjs` 从它的颜色声明生成 `admin/src/kiln-colors.generated.css`，只输出限定于 `data-skin=kiln` 的颜色规则。修改原后台颜色后运行 `npm run build:admin-skin`；回归测试检查生成文件是否过期。绿/红/琥珀状态语义保持，不能只依赖转换算法保证对比度，还需浏览器验收。手写设计层在 `admin/src/kiln.css`，包含暖黑底色、珊瑚色操作按钮、点阵、衬线标题、面板层次与减少动态降级。
-- 前后台共同使用 `src/lib/kiln-art.mjs` 的吉祥物/营火 SVG 标记、`src/styles/kiln-creatures.css` 的姿态与火焰样式；Astro 组件只是包装，共享标记仅由固定代码与转义标签生成，不读取正文。后台新增可选手部用于密码输入时捂眼；侧栏吉祥物在发布任务进行时靠近营火，保存请求点头、提示成功欢呼、失败惊讶，空闲后打瞌睡。<=860px 高的窗口隐藏侧栏场景以优先导航空间。减少动态时保留第一帧静态火焰。
+- 前后台共同使用 `src/lib/kiln-art.mjs` 的吉祥物/营火 SVG 标记、`src/styles/kiln-creatures.css` 的姿态与火焰样式；Astro 组件只是包装，共享标记仅由固定代码与转义标签生成，不读取正文。后台登录页使用单独的精细版吉祥物 `admin/src/login-mascot.ts` / `login-mascot.css`（44x33 网格、与营火同样的 3px 像素，沿用共享姿态类名），密码框获得焦点时捂眼，停止输入后才会偷看，打字期间不偷看；前台不加载这部分；侧栏吉祥物在发布任务进行时靠近营火，保存请求点头、提示成功欢呼、失败惊讶，空闲后打瞌睡。<=860px 高的窗口隐藏侧栏场景以优先导航空间。减少动态时保留第一帧静态火焰。
 - 未改变权限、Cookie、CSRF、Origin、禁止缓存、草稿/发布模型或后台断点。前台共享资源抽取后仍需回归；不能仅以后台构建成功判断前台未变化。
 
 ### 可替换主题
